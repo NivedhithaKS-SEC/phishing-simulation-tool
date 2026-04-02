@@ -5,7 +5,7 @@
 A security awareness training platform with 5 real-world phishing email templates — each with full red flag analysis, psychological technique breakdown, real-world attack examples, and defence tips.
 
 ## Live Demo
-> Add Render URL after deployment
+> https://phishing-simulation-tool.onrender.com
 
 ## Templates Included
 | ID | Category | Technique | Difficulty |
@@ -22,10 +22,4 @@ A security awareness training platform with 5 real-world phishing email template
 - Red flag analysis — explains exactly why each element is suspicious
 - Psychological technique breakdown with real-world precedents
 - 6 social engineering techniques with effectiveness ratings
-
-## Run Locally
-```bash
-pip install flask
-python app.py
-# Open http://127.0.0.1:5000
 ```
