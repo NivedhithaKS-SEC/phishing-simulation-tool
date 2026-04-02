@@ -7,6 +7,7 @@
 
 from flask import Flask, render_template, jsonify, request
 import datetime
+import os
 
 app = Flask(__name__)
 
@@ -259,9 +260,13 @@ def get_summary():
     })
 
 if __name__ == '__main__':
+    # Dynamically get the port from Render's environment
+    port = int(os.environ.get("PORT", 5000))
+
     print("\n" + "="*55)
     print("  PHISHING SIMULATION & AWARENESS TOOL")
-    print("  Nivedhitha KS | Cybersecurity Portfolio")
-    print("  Open: http://127.0.0.1:5000")
+    print(f"  Service starting on port: {port}")
     print("="*55 + "\n")
-    app.run(debug=False, host='0.0.0.0', port=5000)
+
+    # Use the 'port' variable instead of hardcoded 5000
+    app.run(debug=False, host='0.0.0.0', port=port)
