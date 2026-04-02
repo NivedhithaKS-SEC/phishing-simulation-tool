@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phishing Simulation & Awareness Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #07080d;
+  --surface: #0d0f18;
+  --card: #12151f;
+  --card2: #161a27;
+  --border: #1e2235;
+  --accent: #5b7fff;
+  --accent2: #ff4f7b;
+  --warn: #ff9f43;
+  --safe: #26de81;
+  --text: #d4d8f0;
+  --muted: #505878;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Sora', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+}
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 300px;
+  background: radial-gradient(ellipse at 20% 0%, rgba(91,127,255,0.07) 0%, transparent 70%),
+              radial-gradient(ellipse at 80% 0%, rgba(255,79,123,0.05) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+header {
+  border-bottom: 1px solid var(--border);
+  padding: 16px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(7,8,13,0.95);
+  backdrop-filter: blur(10px);
+}
+.logo { font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; color: var(--accent); }
+.logo span { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; letter-spacing: 0.06em; }
+.header-right { display: flex; align-items: center; gap: 12px; }
+.hbadge {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 4px 10px;
+  border-radius: 3px;
+  letter-spacing: 0.06em;
+}
+.hbadge.warn { background: rgba(255,159,67,0.12); color: var(--warn); border: 1px solid rgba(255,159,67,0.25); }
+.hbadge.blue { background: rgba(91,127,255,0.12); color: var(--accent); border: 1px solid rgba(91,127,255,0.25); }
+
+.main { max-width: 1280px; margin: 0 auto; padding: 32px; }
+
+/* Stats bar */
+.stats-bar {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+}
+.stat {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 22px;
+  flex: 1;
+  min-width: 140px;
+}
+.stat-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+.stat-value { font-family: var(--mono); font-size: 30px; color: var(--text); }
+.stat.accent .stat-value { color: var(--accent); }
+.stat.warn .stat-value { color: var(--warn); }
+.stat.danger .stat-value { color: var(--accent2); }
+
+/* Two col layout */
+.two-col { display: grid; grid-template-columns: 280px 1fr; gap: 20px; }
+
+/* Sidebar list */
+.template-list { display: flex; flex-direction: column; gap: 8px; }
+.template-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.template-card:hover, .template-card.active {
+  border-color: rgba(91,127,255,0.4);
+  background: var(--card2);
+}
+.tc-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.diff-badge {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+.diff-badge.EASY   { background: rgba(38,222,129,0.1); color: var(--safe); }
+.diff-badge.MEDIUM { background: rgba(255,159,67,0.1); color: var(--warn); }
+.diff-badge.HARD   { background: rgba(255,79,123,0.1); color: var(--accent2); }
+.tc-category { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.tc-title { font-size: 12px; color: var(--text); font-weight: 500; line-height: 1.4; }
+.tc-score { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 6px; }
+.tc-score span { color: var(--warn); }
+
+/* Detail panel */
+.detail-panel { min-width: 0; }
+.section-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Email preview */
+.email-preview {
+  background: #fafafa;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 20px;
+  border: 1px solid #e0e0e0;
+}
+.email-chrome {
+  background: #f0f0f0;
+  padding: 12px 16px;
+  border-bottom: 1px solid #ddd;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.email-dot { width: 10px; height: 10px; border-radius: 50%; }
+.email-header {
+  background: #fff;
+  padding: 16px 20px;
+  border-bottom: 1px solid #eee;
+}
+.email-field { font-size: 12px; color: #666; margin-bottom: 6px; font-family: Arial, sans-serif; }
+.email-field strong { color: #333; }
+.email-subject { font-size: 16px; font-weight: bold; color: #222; margin-top: 10px; font-family: Arial, sans-serif; }
+.email-body {
+  padding: 20px;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  color: #333;
+  line-height: 1.7;
+  white-space: pre-line;
+  background: #fff;
+}
+
+/* Risk score */
+.risk-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+}
+.risk-score-num { font-family: var(--mono); font-size: 42px; color: var(--accent2); flex-shrink: 0; }
+.risk-bar-wrap { flex: 1; }
+.risk-bar-label { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 0.1em; margin-bottom: 6px; }
+.risk-bar-track { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+.risk-bar-fill { height: 100%; background: linear-gradient(90deg, var(--warn), var(--accent2)); border-radius: 99px; transition: width 0.8s ease; }
+.risk-technique { font-family: var(--mono); font-size: 10px; color: var(--accent); }
+
+/* Red flags */
+.flags-grid { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.flag-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent2);
+  border-radius: 0 8px 8px 0;
+  padding: 12px 16px;
+}
+.flag-name { font-size: 12px; font-weight: 600; color: var(--accent2); margin-bottom: 5px; display: flex; align-items: center; gap: 6px; }
+.flag-detail { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+/* Defence */
+.defence-list { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px 20px; margin-bottom: 20px; }
+.defence-item { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text); line-height: 1.5; }
+.defence-item:last-child { border-bottom: none; }
+.defence-icon { color: var(--safe); flex-shrink: 0; font-size: 14px; }
+
+/* Technique note */
+.technique-note {
+  background: rgba(91,127,255,0.05);
+  border: 1px solid rgba(91,127,255,0.2);
+  border-radius: 8px;
+  padding: 16px 20px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin-bottom: 20px;
+}
+.technique-note strong { color: var(--accent); }
+
+/* Techniques section */
+.tech-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 24px; }
+.tech-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+}
+.tech-name { font-weight: 600; font-size: 13px; margin-bottom: 6px; color: var(--text); }
+.tech-desc { font-size: 12px; color: var(--muted); line-height: 1.6; margin-bottom: 10px; }
+.tech-eff-bar { height: 4px; background: var(--border); border-radius: 99px; overflow: hidden; }
+.tech-eff-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 99px; }
+.tech-eff-label { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+.empty-state { text-align: center; padding: 80px 20px; color: var(--muted); }
+.empty-state .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+.empty-state p { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; }
+
+@media(max-width: 900px) {
+  .two-col { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    PHISHING SIMULATION & AWARENESS TOOL
+    <span>NIVEDHITHA KS — CYBERSECURITY PORTFOLIO</span>
+  </div>
+  <div class="header-right">
+    <div class="hbadge warn">⚠ TRAINING USE ONLY</div>
+    <div class="hbadge blue">5 TEMPLATES · 6 TECHNIQUES</div>
+  </div>
+</header>
+
+<div class="main">
+  <!-- Stats -->
+  <div class="stats-bar" id="statsBar">
+    <div class="stat accent"><div class="stat-label">Templates</div><div class="stat-value" id="st-templates">—</div></div>
+    <div class="stat warn"><div class="stat-label">Avg Risk Score</div><div class="stat-value" id="st-risk">—</div></div>
+    <div class="stat danger"><div class="stat-label">Techniques</div><div class="stat-value" id="st-techniques">—</div></div>
+    <div class="stat"><div class="stat-label">Categories</div><div class="stat-value" id="st-cats">—</div></div>
+  </div>
+
+  <div class="two-col">
+    <!-- Template list -->
+    <div>
+      <div class="section-label">Phishing Templates</div>
+      <div class="template-list" id="templateList"></div>
+
+      <!-- Techniques -->
+      <div class="section-label" style="margin-top:24px">Psychological Techniques</div>
+      <div class="tech-grid" id="techGrid" style="grid-template-columns:1fr;gap:8px"></div>
+    </div>
+
+    <!-- Detail -->
+    <div class="detail-panel" id="detailPanel">
+      <div class="empty-state">
+        <div class="icon">📧</div>
+        <p>Select a template to see the full analysis</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let allTemplates = [];
+
+async function init() {
+  const [tRes, sRes, techRes] = await Promise.all([
+    fetch('/api/templates'),
+    fetch('/api/summary'),
+    fetch('/api/techniques')
+  ]);
+  allTemplates = await tRes.json();
+  const summary = await sRes.json();
+  const techniques = await techRes.json();
+
+  // Stats
+  document.getElementById('st-templates').textContent = summary.total_templates;
+  document.getElementById('st-risk').textContent = summary.avg_risk_score;
+  document.getElementById('st-techniques').textContent = summary.techniques_covered;
+  document.getElementById('st-cats').textContent = summary.categories.length;
+
+  // Template list
+  const list = document.getElementById('templateList');
+  list.innerHTML = allTemplates.map(t => `
+    <div class="template-card" id="tc-${t.id}" onclick="showTemplate('${t.id}')">
+      <div class="tc-header">
+        <span class="diff-badge ${t.difficulty}">${t.difficulty}</span>
+        <span class="tc-category">${t.category}</span>
+      </div>
+      <div class="tc-title">${t.subject.substring(0,50)}${t.subject.length>50?'...':''}</div>
+      <div class="tc-score">Risk Score: <span>${t.risk_score}/100</span></div>
+    </div>`).join('');
+
+  // Techniques
+  const tg = document.getElementById('techGrid');
+  tg.innerHTML = techniques.map(t => `
+    <div class="tech-card">
+      <div class="tech-name">${t.name}</div>
+      <div class="tech-desc">${t.description}</div>
+      <div class="tech-eff-bar"><div class="tech-eff-fill" style="width:${t.effectiveness}%"></div></div>
+      <div class="tech-eff-label">Effectiveness: ${t.effectiveness}%</div>
+    </div>`).join('');
+
+  // Auto-show first
+  showTemplate(allTemplates[0].id);
+}
+
+function showTemplate(id) {
+  const t = allTemplates.find(x => x.id === id);
+  if (!t) return;
+
+  document.querySelectorAll('.template-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('tc-' + id)?.classList.add('active');
+
+  const panel = document.getElementById('detailPanel');
+  panel.innerHTML = `
+    <div class="section-label">Email Preview — ${t.category}</div>
+
+    <div class="email-preview">
+      <div class="email-chrome">
+        <div class="email-dot" style="background:#ff5f57"></div>
+        <div class="email-dot" style="background:#febc2e"></div>
+        <div class="email-dot" style="background:#28c840"></div>
+        <span style="font-size:11px;color:#666;margin-left:8px;font-family:Arial">📧 Mail — Inbox</span>
+      </div>
+      <div class="email-header">
+        <div class="email-field"><strong>From:</strong> ${t.from_display} &lt;${t.from_email}&gt;</div>
+        <div class="email-field"><strong>To:</strong> ${t.to}</div>
+        <div class="email-subject">${t.subject}</div>
+      </div>
+      <div class="email-body">${t.body}</div>
+    </div>
+
+    <div class="risk-row">
+      <div class="risk-score-num">${t.risk_score}</div>
+      <div class="risk-bar-wrap">
+        <div class="risk-bar-label">RISK SCORE / 100</div>
+        <div class="risk-bar-track"><div class="risk-bar-fill" id="rbar" style="width:0%"></div></div>
+      </div>
+      <div class="risk-technique">⚡ ${t.technique}</div>
+    </div>
+
+    <div class="technique-note">
+      <strong>Technique Analysis:</strong> ${t.technique_detail}
+      <br><br><strong>Real-world precedent:</strong> ${t.real_world_example}
+    </div>
+
+    <div class="section-label">Red Flags Detected (${t.red_flags.length})</div>
+    <div class="flags-grid">
+      ${t.red_flags.map(f => `
+        <div class="flag-card">
+          <div class="flag-name">⚑ ${f.flag}</div>
+          <div class="flag-detail">${f.detail}</div>
+        </div>`).join('')}
+    </div>
+
+    <div class="section-label">Defence Tips</div>
+    <div class="defence-list">
+      ${t.defence_tips.map(tip => `
+        <div class="defence-item">
+          <span class="defence-icon">✓</span>
+          <span>${tip}</span>
+        </div>`).join('')}
+    </div>`;
+
+  setTimeout(() => {
+    const bar = document.getElementById('rbar');
+    if (bar) bar.style.width = t.risk_score + '%';
+  }, 100);
+}
+
+init();
+</script>
+</body>
+</html>
